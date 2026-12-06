@@ -1434,7 +1434,83 @@
     renderers.push(() => { if (W) chart(); });
   }
 
+  // ------------------------------------------------------------------ glossary: hover a dotted term
+  function glossary() {
+    const G = [
+      [/\bplacebos?\b/i, "A fake “event”: the same test run on two ordinary periods where nothing special happened, with the same number of posts. A real event should beat all of them."],
+      [/\bHigher Criticism\b|\bHC[⁺+]/, "Higher Criticism: one score for the whole vocabulary that adds up many small word changes. Big when lots of words move a little at once (a dense change)."],
+      [/\bempirical[- ]null\b/i, "A version of the test that first re-centres on how most words behave. It absorbs changes that hit almost every word, so it only flags words that stand out from the crowd."],
+      [/σ̂/, "The spread of all word scores. About 1 in an ordinary period; above 1 means many words shifted a little at the same time."],
+      [/\bdense\b/i, "A dense change: many words each move a little. Hard to see word by word, easy to see added up."],
+      [/\bsparse\b/i, "A sparse change: a few words move a lot, like “quarantine” in 2020."],
+      [/\bz-statistic\b/i, "How unusual one word’s change is, in standard units. Around ±2 is common by chance; 10 is extreme."],
+      [/\beigengap\b|\beigenvalues?\b/i, "Numbers that summarise how a network splits into groups. A big drop after the k-th one suggests k groups."],
+      [/\bMixed-SCORE\b/, "A method that gives each post a share in every type (say 70% nightmare, 30% everyday) instead of forcing one label."],
+      [/\bTopic-SCORE\b/, "A method that finds the topics inside a set of documents from which words appear together."],
+      [/(?<!-)\bSCORE\b/, "A network method that finds groups by looking at the network’s main directions, while correcting for very connected nodes."],
+      [/\bembeddings?\b/i, "A list of numbers a language model makes for each post, so that posts with similar meaning get similar numbers."],
+      [/\bModernBERT\b/, "The language model we used to turn each dream into numbers (an embedding)."],
+      [/\bnearest-neighbour\b/i, "Each post is linked to the posts most similar to it, which turns 161,702 dreams into a network."],
+      [/\breproducibility\b|\breproducible\b/i, "Refit on two random halves of the data and check how often the halves give the same groups."],
+      [/\b95% CI\b/, "95% confidence interval: the range the true value plausibly lies in. If it does not include 0, the change is unlikely to be chance."],
+      [/\bbootstrap\b/i, "Resampling the data many times to see how much a number would wobble."],
+      [/\bPeriod A\b/, "January 2016 to June 2023, before the archive changed how it saves posts. Used for questions about dream content."],
+      [/\bPeriod B\b/, "July 2023 to September 2026, after the archive started keeping deleted posts. Used for questions about writing."],
+      [/\blength-adjusted\b/i, "Compared within posts of similar length, since long posts use more of every word."],
+      [/\bsubreddit\b/i, "A forum on Reddit about one topic, named like r/Dreams."],
+      [/\bem dash\b/i, "The long dash (—). Rare in casual typing, and widely reported as over-used by AI chat assistants."],
+    ];
+    const SKIP = "svg,button,input,textarea,label,h1,h2,h3,nav,footer,code,.term,.tooltip,.popover,.word-picked,.word-suggest,.word-tries,.chips,.seg,.act-rail,.story-legend,.k-readout";
+    const roots = ["main", ".hero-copy"].map((s) => $(s)).filter(Boolean);
+    let busy = false;
+    function wrapIn(el) {
+      const used = new Set([...el.querySelectorAll(".term")].map((t) => +t.dataset.g));
+      if (el.closest(".term")) return;
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, {
+        acceptNode: (n) => (n.nodeValue.trim() && !n.parentElement.closest(SKIP) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT),
+      });
+      const nodes = [];
+      while (walker.nextNode()) nodes.push(walker.currentNode);
+      nodes.forEach((node) => {
+        for (let gi = 0; gi < G.length; gi++) {
+          if (used.has(gi)) continue;
+          const m = G[gi][0].exec(node.nodeValue);
+          if (!m) continue;
+          used.add(gi);
+          const after = node.splitText(m.index);
+          after.splitText(m[0].length);
+          const span = document.createElement("span");
+          span.className = "term"; span.tabIndex = 0; span.dataset.g = gi;
+          span.textContent = after.nodeValue;
+          after.replaceWith(span);
+          return; // one term per text node keeps it light; the rest of the node is a new text node
+        }
+      });
+    }
+    // one underline per term per paragraph-like block
+    function run() {
+      if (busy) return;
+      busy = true;
+      roots.forEach((r) => r.querySelectorAll("p,li,summary,.card-text,.card-note,.sub-row .sw,.type-note,details p").forEach(wrapIn));
+      busy = false;
+    }
+    let t = null;
+    const mo = new MutationObserver(() => { if (!busy) { clearTimeout(t); t = setTimeout(run, 60); } });
+    roots.forEach((r) => mo.observe(r, { childList: true, subtree: true, characterData: true }));
+    run();
+    const show = (span) => {
+      const r = span.getBoundingClientRect();
+      showTip(`<span class="tt-def">${G[span.dataset.g][1]}</span>`, r.left + r.width / 2, r.top);
+    };
+    document.addEventListener("mouseover", (e) => { const s = e.target.closest && e.target.closest(".term"); if (s) show(s); });
+    document.addEventListener("mouseout", (e) => { if (e.target.closest && e.target.closest(".term")) hideTip(); });
+    document.addEventListener("focusin", (e) => { if (e.target.classList && e.target.classList.contains("term")) show(e.target); });
+    document.addEventListener("focusout", (e) => { if (e.target.classList && e.target.classList.contains("term")) hideTip(); });
+    document.addEventListener("click", (e) => { const s = e.target.closest && e.target.closest(".term"); if (s) show(s); }, true);
+    window.addEventListener("scroll", hideTip, { passive: true });
+  }
+
   // ------------------------------------------------------------------ boot
   const run = (fn) => { try { fn(); } catch (e) { console.error(fn.name, e); } };
-  [chrome, heroSky, story, archive, nightmare, sampleSize, constellation, kDial, kVote, pandemicLine, game, powerGrid, ventBars, markers, calibration, rolling, authors, excessWords, wordSearch].forEach(run);
+  [chrome, heroSky, story, archive, nightmare, sampleSize, constellation, kDial, kVote, pandemicLine, game, powerGrid, ventBars, markers, calibration, rolling, authors, excessWords, wordSearch, glossary].forEach(run);
 })();

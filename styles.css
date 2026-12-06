@@ -373,3 +373,7 @@ footer{min-height:90px;gap:16px;padding:0 max(24px,calc((100vw - 1240px)/2));dis
 @media (max-width:650px){.sub-desc{grid-template-columns:1fr}}
 .type-note{margin:14px 0 0;padding-top:12px;border-top:1px solid var(--line-2);color:var(--dim);font-size:.84rem;line-height:1.5}
 .type-note em{color:var(--text)}
+/* glossary terms: dotted underline, definition on hover or tap */
+.term{border-bottom:1px dotted rgba(220,232,77,.75);cursor:help;outline:none}
+.term:hover,.term:focus-visible{color:var(--acid)}
+.tooltip .tt-def{display:block;max-width:280px;white-space:normal;line-height:1.45}
