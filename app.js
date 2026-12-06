@@ -217,8 +217,51 @@
         const y = (s.y - t * 0.004 * s.r) % H;
         ctx.beginPath(); ctx.arc(s.x, y < 0 ? y + H : y, s.r, 0, 6.283); ctx.fill();
       }
+      drawWords(t);
+      ctx.globalAlpha = 1;
       requestAnimationFrame(draw);
     }
+    // Dream words drift through the empty half of the sky: words that define each dream type,
+    // plus a few of the literary words that spread after 2024 (violet).
+    const pool = [];
+    D.types.groups.forEach((g) => {
+      const seen = new Set();
+      [...g.words, ...g.subtopics.flatMap((s) => s.words)].forEach((w) => {
+        if (w.length > 3 && !seen.has(w) && seen.size < 7) { seen.add(w); pool.push({ w, c: typeColor(g.name) }); }
+      });
+    });
+    D.writing.excess.words.slice(0, 10).forEach((w) => pool.push({ w, c: C.violet, late: true }));
+    const live = [];
+    let nextSpawn = 0, deck = [];
+    function spawn(t) {
+      if (!deck.length) deck = shuffle(pool.slice(), rng(Math.floor(t)));
+      const p = deck.pop();
+      const wide = W > 900;
+      const x0 = wide ? W * 0.56 : W * 0.08, x1 = wide ? W * 0.94 : W * 0.86;
+      let x, y, tries = 0;
+      do {
+        x = x0 + Math.random() * (x1 - x0); y = H * (wide ? 0.16 : 0.1) + Math.random() * H * (wide ? 0.62 : 0.25);
+        tries++;
+      } while (tries < 12 && live.some((o) => Math.abs(o.x - x) < 150 && Math.abs(o.y - y) < 46));
+      live.push({ ...p, x, y, t0: t, life: 6500 + Math.random() * 4000, size: (wide ? 20 : 15) + Math.random() * (wide ? 18 : 8) });
+    }
+    function drawWords(t) {
+      if (W <= 900) return; // on narrow screens the words would sit on the headline
+      if (t > nextSpawn && live.length < 9) { spawn(t); nextSpawn = t + 900 + Math.random() * 700; }
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      for (let i = live.length - 1; i >= 0; i--) {
+        const o = live[i], k = (t - o.t0) / o.life;
+        if (k >= 1) { live.splice(i, 1); continue; }
+        const a = Math.sin(Math.PI * k);
+        ctx.globalAlpha = 0.62 * a * a;
+        ctx.fillStyle = o.c;
+        ctx.font = `italic 300 ${o.size}px Newsreader, Georgia, serif`;
+        ctx.shadowColor = o.c; ctx.shadowBlur = 14 * a;
+        ctx.fillText(o.w, o.x, o.y - k * 26);
+      }
+      ctx.shadowBlur = 0;
+    }
+
     size();
     window.addEventListener("resize", size);
     new IntersectionObserver(([e]) => { const was = running; running = e.isIntersecting; if (running && !was) requestAnimationFrame(draw); }).observe(cv);
@@ -530,7 +573,7 @@
       text(f.svg, f.m.l + 124, f.H - 5, "year-earlier window · one dot = 100 posts", "tick");
     }
     const ratio = (nat[0] + nat[1]) / (pl[0] + pl[1]);
-    $("#size-text").innerHTML = `The COVID comparison has about <b>${ratio.toFixed(1)} times</b> as many posts as a typical ordinary one. With more posts, a test of “no change” rejects more easily, even between two ordinary years. So we compare each event with <b>ordinary year-pairs</b> (placebos), and also shrink the event down to their size.`;
+    $("#size-text").innerHTML = `The COVID window has about <b>${ratio.toFixed(1)} times</b> as many posts as a typical pair of ordinary years. With that many posts, even two ordinary years look “different”. <b>So we judge every event against ordinary year-pairs of the same size.</b>`;
     onResize(render, "#size-chart");
   }
 
@@ -566,15 +609,20 @@
       box.innerHTML = "";
       const W = box.clientWidth, H = box.clientHeight;
       const svg = el("svg", { viewBox: `0 0 ${W} ${H}` }, box);
-      const cx = W / 2, cy = H / 2 + 6;
       const maxShare = Math.max(...T.groups.map((g) => g.share));
-      const rMax = Math.min(W, H) * 0.17;
-      const R = Math.min(W, H) * 0.32;
-      const pos = {};
-      T.groups.forEach((g, i) => {
+      // lay the ring out in unit space, then scale it so every bubble AND its label fits the box
+      const unit = T.groups.map((g, i) => {
         const ang = -Math.PI / 2 + (i * 2 * Math.PI) / T.groups.length;
-        pos[g.name] = [cx + Math.cos(ang) * R * 1.18, cy + Math.sin(ang) * R, Math.max(14, rMax * Math.sqrt(g.share / maxShare))];
+        return [Math.cos(ang) * 1.18, Math.sin(ang), 0.53 * Math.sqrt(g.share / maxShare)];
       });
+      const top = Math.min(...unit.map((u) => u[1] - u[2])), bot = Math.max(...unit.map((u) => u[1] + u[2]));
+      const lft = Math.min(...unit.map((u) => u[0] - u[2])), rgt = Math.max(...unit.map((u) => u[0] + u[2]));
+      const padTop = 46, padBot = 58, padX = W < 520 ? 44 : 70;
+      const k = Math.min((H - padTop - padBot) / (bot - top), (W - 2 * padX) / (rgt - lft));
+      const cx = W / 2 - k * (lft + rgt) / 2, cy = padTop - k * top;
+      const rMax = k * 0.53;
+      const pos = {};
+      T.groups.forEach((g, i) => { pos[g.name] = [cx + k * unit[i][0], cy + k * unit[i][1], Math.max(12, k * unit[i][2])]; });
       // blend threads through the mixed core
       const threads = el("g", { opacity: 0.5 }, svg);
       T.groups.forEach((g) => { const [x, y] = pos[g.name]; el("line", { x1: cx, y1: cy, x2: x, y2: y, stroke: C.grey, "stroke-opacity": 0.25, "stroke-dasharray": "2 5" }, threads); });
@@ -600,7 +648,8 @@
           el("circle", { cx: x + rr * Math.cos(th), cy: y + rr * Math.sin(th), r: Math.min(1.6, c * 0.42), fill: col, opacity: 0.9 }, node);
         }
         const below = y > cy;
-        text(node, x, below ? y + r + 18 : y - r - 22, g.name, "lbl-text", { "text-anchor": "middle" });
+        const SHORT = { "Adventure & sci-fi stories": "Adventure", "Lucid dreams & everyday places": "Lucid & everyday", "Nightmares & sleep paralysis": "Nightmares" };
+        text(node, x, below ? y + r + 18 : y - r - 22, W < 520 ? (SHORT[g.name] || g.name) : g.name, "lbl-text", { "text-anchor": "middle" });
         text(node, x, below ? y + r + 32 : y - r - 8, pct(g.share, 1), "val-text", { "text-anchor": "middle" });
       });
       svg.querySelectorAll(".type-node").forEach((n) => {
@@ -608,7 +657,7 @@
         n.addEventListener("click", go);
         n.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
       });
-      text(svg, 16, H - 14, `Area ∝ posts · one dot ≈ 120 posts · ${fmtInt(T.n_posts)} Period-A dreams`, "tick");
+      text(svg, 16, H - 14, W < 520 ? "Area ∝ posts · one dot ≈ 120 posts" : `Area ∝ posts · one dot ≈ 120 posts · ${fmtInt(T.n_posts)} Period-A dreams`, "tick");
       showDetail(active);
     }
     onResize(render);
@@ -695,7 +744,7 @@
         el("line", { x1: gx, x2: gx, y1: f.m.t, y2: f.m.t + f.ih, stroke: C.acid, "stroke-dasharray": "3 3" }, f.svg);
         text(f.svg, gx + 6, f.m.t + 10, `largest gap: after the ${T.largest_gap_K}th (${(ev[3] - ev[4]).toFixed(1)})`, "ann-strong");
         ev.forEach((_, i) => text(f.svg, x(i + 1), f.H - 8, i + 1, "tick", { "text-anchor": "middle" }));
-        $("#kvote-text").innerHTML = `The spectrum of the dream network drops most sharply after the <b>4th eigenvalue</b>, the classic sign of four groups. The paper uses <b>five</b> by judgment, because the fifth type splits nightmares from lucid and everyday dreams, and reports four as the check.`;
+        $("#kvote-text").innerHTML = `The network’s eigenvalues drop most sharply after the 4th, a sign of four groups. <b>We show five anyway</b>, because the fifth type separates nightmares from lucid and everyday dreams, and the paper reports four as a check.`;
       } else {
         const S = T.stability;
         const x = lin(3.5, 20.5, f.m.l, f.m.l + f.iw);
@@ -710,7 +759,7 @@
         text(f.svg, x(4) + 9, y(S.mean[0]) + 4, `K=4: ${S.mean[0].toFixed(2)}`, "val-text");
         text(f.svg, x(5) + 9, y(S.mean[1]) + 14, `K=5: ${S.mean[1].toFixed(2)}`, "val-text");
         [4, 8, 12, 16, 20].forEach((k) => text(f.svg, x(k), f.H - 8, "K=" + k, "tick", { "text-anchor": "middle" }));
-        $("#kvote-text").innerHTML = `Split the posts into two random 80% halves and refit: how often do the halves agree (ARI, ±2 SE)? <b>K = 4 is the most reproducible</b>, and no other K is within two standard errors. With one post per author (${fmtInt(T.one_per_author.posts)} posts) the largest gap is still after the ${T.one_per_author.largest_gap_K}th.`;
+        $("#kvote-text").innerHTML = `Refit on two random halves of the posts: how often do they agree? <b>Four types agree best</b>, clearly ahead of any other number. Keeping one post per author (${fmtInt(T.one_per_author.posts)} posts) still points the same way.`;
       }
     }
     onResize(render, "#kvote-chart");
@@ -868,6 +917,10 @@
       ks.slice().reverse().forEach((k, ri) => text(f.svg, f.m.l - 6, f.m.t + ri * ch + ch / 2 + 4, k, "tick", { "text-anchor": "end" }));
       rs.forEach((r, ci) => text(f.svg, f.m.l + ci * cw + cw / 2, f.m.t + f.ih + 14, "+" + Math.round(r * 100) + "%", "tick", { "text-anchor": "middle" }));
       text(f.svg, f.m.l, f.H - 4, "columns: rise per word · rows: how many words rise", "tick");
+      const cell = G.find((g) => g.k_words === 300 && g.rel_increase === 0.2);
+      $("#power-text").innerHTML = key === "power_HC"
+        ? `We planted fake changes into ordinary years. If 300 words each rose by 20%, the broad test caught it <b>${Math.round(cell.power_HC * 100)}% of the time</b> (outlined). <b>So “no broad change” is not a blind spot.</b>`
+        : `The top-word test catches a few words rising a lot (bottom right), the kind of change COVID made.`;
     }
     onResize(render, "#power-chart");
   }
@@ -904,7 +957,7 @@
       rows.forEach((r, i) => { el("circle", { cx: f.m.l + i * 90 + 5, cy: f.H - 9, r: 5, fill: r.col }, f.svg); text(f.svg, f.m.l + i * 90 + 15, f.H - 5, r.sub, "dim-text"); });
       requestAnimationFrame(() => requestAnimationFrame(() => movers.forEach(([g, dx, d]) => { g.style.transitionDelay = d + "s"; g.style.transform = `translateX(${dx}px)`; })));
     }
-    $("#vent-text").innerHTML = `COVID onset divided by the largest of ${D.covid.vent_n_placebos} ordinary year-pairs, at ${fmtInt(D.covid.vent_window)} posts per window in both. Both name the pandemic; only the waking-life subreddit also shifts broadly.`;
+    $("#vent-text").innerHTML = `Dots past the 1× line beat every ordinary year. Both subreddits name the pandemic (top word), but <b>only r/Vent, where people write about waking life, shifted broadly</b>. Same size in both: ${fmtInt(D.covid.vent_window)} posts per window, ${D.covid.vent_n_placebos} ordinary year-pairs.`;
     onResize(render, "#vent-chart");
   }
 
@@ -1058,7 +1111,7 @@
         sigma: { full: "σ̂ above 1 means many words moved a little at once, a dense change.", no_em_dash_posts: "Without em-dash posts the spread is ordinary.", restricted: "Ordinary spread." },
         hc_en: { full: "The empirical null re-centres on the bulk of words and absorbs dense change, so by itself it would miss the shift.", no_em_dash_posts: "Inside the placebo range.", restricted: "Inside the placebo range." },
       };
-      $("#calib-text").innerHTML = `<b>${sLab[0].toUpperCase() + sLab.slice(1)}, ${statDefs.find((s) => s.key === stat).short}:</b> the event is ${stat === "sigma" ? ev.toFixed(3) : ev.toFixed(1)} against a largest placebo of ${stat === "sigma" ? pmax.toFixed(3) : pmax.toFixed(1)}. ${beats ? `It <b>beats all ${pv.length}</b> pre-ChatGPT placebos.` : `<b>${above} of ${pv.length}</b> placebos are as large.`} ${reading[stat][sample]} <span style="color:var(--faint)">Grey: ${pv.length} pre-ChatGPT splits with the same 16- and 23-month lengths, 6,000 posts per window.</span>`;
+      $("#calib-text").innerHTML = `<b>${sLab[0].toUpperCase() + sLab.slice(1)}, ${statDefs.find((s) => s.key === stat).short}:</b> 2024 scores ${stat === "sigma" ? ev.toFixed(3) : ev.toFixed(1)}; the highest of ${pv.length} ordinary periods is ${stat === "sigma" ? pmax.toFixed(3) : pmax.toFixed(1)}. ${beats ? `<b>It beats all of them.</b>` : `<b>${above} of ${pv.length}</b> ordinary periods score as high.`} ${reading[stat][sample]}`;
     }
     onResize(() => { nodes = null; render(); });
   }
@@ -1090,7 +1143,7 @@
         c.addEventListener("mouseleave", hideTip);
       });
       [0, Math.floor(ms.length / 2), ms.length - 1].forEach((i) => text(f.svg, x(i), f.H - 8, monthName(ms[i]), "tick", { "text-anchor": i === 0 ? "start" : i === ms.length - 1 ? "end" : "middle" }));
-      $("#roll-text").innerHTML = `HC<sup>+</sup> for the 7 months before vs. after each cutoff, divided by the largest pre-ChatGPT placebo. ${labels[key]}: above every placebo at <b>${r.post_above.hc_plus} of ${r.n_post}</b> cutoffs from November 2024, against ${r.pre_above.hc_plus} of ${r.n_pre} before.`;
+      $("#roll-text").innerHTML = `Each point compares 7 months before and after a cutoff month; above 1 means bigger than every ordinary period. ${labels[key]}: above at <b>${r.post_above.hc_plus} of ${r.n_post}</b> cutoffs from November 2024, against ${r.pre_above.hc_plus} of ${r.n_pre} before.`;
     }
     onResize(render, "#roll-chart");
   }
@@ -1119,7 +1172,7 @@
         text(f.svg, x(r.ci[1]) + 8, yy + 4, `${r.m > 0 ? "+" : ""}${r.m.toFixed(2)}`, "val-text");
       });
     }
-    $("#author-text").innerHTML = `Change in the share of each author’s posts with an em dash, among people who posted both before and after the split (95% CI). Only the real split moves: <b>+${S.change_pp} points</b> (${S.ci[0]}–${S.ci[1]}); both pre-ChatGPT placebos cover zero.`;
+    $("#author-text").innerHTML = `Among ${fmtInt(S.n)} people who posted both before and after November 2024, the share of their own posts with an em dash rose <b>${S.change_pp} points</b> (95% CI ${S.ci[0]}–${S.ci[1]}). Two fake splits before ChatGPT show no change. <b>So it is not just new people arriving.</b>`;
     onResize(render, "#author-chart");
   }
 
@@ -1137,7 +1190,7 @@
       rain.appendChild(s);
     });
     new IntersectionObserver(([e]) => { if (e.isIntersecting) rain.classList.add("on"); }, { threshold: 0.3 }).observe(rain);
-    $("#excess-text").innerHTML = `In one random half of authors we picked ${X.n_words} words that rose after November 2024 and concentrate in em-dash posts. In the <em>other</em> half, among posts with <b>no</b> em dash, the share using one of them rose by <b>${X.share.gap_pp} points</b> (95% CI ${X.share.bootstrap_95_ci_pp[0]}–${X.share.bootstrap_95_ci_pp[1]}); random word sets of the same frequency did not move. Together with the em dash, at least about 5–6% of later posts carry AI-style changes. No single post is labelled.`;
+    $("#excess-text").innerHTML = `We picked ${X.n_words} words that rose in em-dash posts using half of the authors, then checked the other half. Among their posts <b>without</b> an em dash, the share using these words still rose <b>${X.share.gap_pp} points</b> (95% CI ${X.share.bootstrap_95_ci_pp[0]}–${X.share.bootstrap_95_ci_pp[1]}). <b>Counting both, at least about 5–6% of later posts show this style.</b> No single post is labelled.`;
   }
 
   // ------------------------------------------------------------------ page chrome: info pop-ups, act rail, dividers
@@ -1183,7 +1236,201 @@
     onScroll();
   }
 
+  // ------------------------------------------------------------------ your turn: word search
+  function wordSearch() {
+    const input = $("#word-input"), form = $("#word-form"), suggest = $("#word-suggest");
+    const picked = $("#word-picked"), chartBox = $("#word-chart"), readout = $("#word-readout");
+    const SLOT = [C.t[0], C.t[1], C.t[2]];
+    const START = ["teeth", "genuinely"];
+    const TRY = { "#try-classic": ["teeth", "falling", "snake", "ghost", "flying", "wedding", "spider"],
+      "#try-rising": ["tiktok", "liminal", "overthinking", "trauma", "genuinely", "uncanny", "therapy"],
+      "#try-fading": ["facebook", "awesome", "television", "awoke", "edit", "school"] };
+    let W = null, index = null, rank = null, words = [], loading = false;
+    const queue = [];
+
+    function load() {
+      if (W || loading) return;
+      loading = true;
+      suggest.textContent = "Loading 7,909 words…";
+      const s = document.createElement("script");
+      s.src = "words.js?v=22";
+      s.onload = () => { W = window.DREAM_WORDS; init(); };
+      s.onerror = () => { suggest.textContent = "Could not load the word list."; };
+      document.body.appendChild(s);
+    }
+    function init() {
+      index = new Map(W.words.map((w, i) => [w, i]));
+      const total = W.per_100k.map((row) => row.reduce((s, v, k) => s + v * W.n_posts[k], 0));
+      const order = total.map((_, i) => i).sort((a, b) => total[b] - total[a]);
+      rank = new Int32Array(W.words.length);
+      order.forEach((i, r) => { rank[i] = r + 1; });
+      suggest.textContent = "";
+      Object.entries(TRY).forEach(([sel, list]) => {
+        const box = $(sel); box.innerHTML = "";
+        list.filter((w) => index.has(w)).forEach((w) => {
+          const b = document.createElement("button"); b.type = "button"; b.textContent = w;
+          b.addEventListener("click", () => add(w)); box.appendChild(b);
+        });
+      });
+      (queue.length ? queue : START).forEach((w) => add(w, true));
+      queue.length = 0;
+      render();
+    }
+    const series = (w) => W.per_100k[index.get(w)].map((v) => v / 1e5);
+    const oneIn = (v) => v > 0 ? Math.max(1, Math.round(1 / v)).toLocaleString("en-US") : "—";
+    const pctW = (v) => (v * 100 < 0.1 ? (v * 100).toFixed(2) : (v * 100).toFixed(1)) + "%";
+
+    function clean(raw) { return raw.toLowerCase().replace(/[’']/g, "").replace(/[^a-z]/g, ""); }
+    function resolve(q) {
+      if (index.has(q)) return q;
+      for (const alt of [q.replace(/s$/, ""), q.replace(/es$/, ""), q + "s"]) if (alt.length >= 3 && index.has(alt)) return alt;
+      return null;
+    }
+    function matches(q) {
+      if (q.length < 2) return [];
+      const out = [];
+      for (const w of W.words) if (w.startsWith(q)) out.push(w);
+      return out.sort((a, b) => rank[index.get(a)] - rank[index.get(b)]).slice(0, 6);
+    }
+    function add(raw, silent) {
+      if (!W) { queue.push(raw); load(); return; }
+      const q = clean(raw), w = resolve(q);
+      if (!w) {
+        const near = matches(q.slice(0, Math.max(2, q.length - 1)));
+        suggest.innerHTML = "";
+        const msg = document.createElement("span");
+        msg.textContent = q.length < 3 ? "Words need at least three letters." :
+          `“${q}” is not in our word list (it may be too rare, or a very common word like “the”).` + (near.length ? " Did you mean:" : "");
+        suggest.appendChild(msg);
+        near.forEach((m) => suggest.appendChild(chip(m)));
+        return;
+      }
+      if (!words.find((o) => o.w === w)) {
+        if (words.length === 3) words.shift();
+        const used = new Set(words.map((o) => o.col));
+        words.push({ w, col: SLOT.find((c) => !used.has(c)) });
+      }
+      input.value = ""; suggest.innerHTML = "";
+      if (!silent) render();
+    }
+    function chip(w) {
+      const b = document.createElement("button"); b.type = "button"; b.textContent = w;
+      b.addEventListener("click", () => add(w)); return b;
+    }
+    function pills() {
+      picked.innerHTML = "";
+      words.forEach((o) => {
+        const p = document.createElement("span"); p.className = "word-pill";
+        p.innerHTML = `<i style="background:${o.col};color:${o.col}"></i>`;
+        p.appendChild(document.createTextNode(o.w));
+        const x = document.createElement("button"); x.type = "button"; x.textContent = "×";
+        x.setAttribute("aria-label", `Remove ${o.w}`);
+        x.addEventListener("click", () => { words = words.filter((z) => z !== o); render(); });
+        p.appendChild(x); picked.appendChild(p);
+      });
+    }
+    // smooth curve through points (Catmull-Rom as cubic Béziers)
+    function smooth(pts) {
+      let d = `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+        const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
+        const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+        d += `C${c1[0].toFixed(1)},${c1[1].toFixed(1)} ${c2[0].toFixed(1)},${c2[1].toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`;
+      }
+      return d;
+    }
+    function chart() {
+      const narrow = chartBox.clientWidth < 560;
+      const f = frame(chartBox, narrow ? 280 : 340, { t: 24, r: narrow ? 14 : 26, b: 34, l: 52 });
+      const yrs = W.years, n = yrs.length;
+      const x = lin(0, n - 1, f.m.l + 8, f.m.l + f.iw - 8);
+      const all = words.flatMap((o) => series(o.w));
+      const hi = Math.max(0.002, ...all) * 1.18;
+      const ticks = niceTicks(0, hi, 4).filter((v) => v <= hi * 1.001);
+      const yMax = Math.max(hi, ticks[ticks.length - 1]);
+      const y = lin(0, yMax, f.m.t + f.ih, f.m.t);
+      const defs = el("defs", {}, f.svg);
+      // the archive changes in July 2023; 2026 is a partial year
+      const xa = x(yrs.indexOf("2023") + 0.5);
+      el("rect", { x: xa, y: f.m.t, width: f.m.l + f.iw - xa, height: f.ih, fill: "rgba(255,255,255,.035)" }, f.svg);
+      text(f.svg, f.m.l + f.iw, f.m.t - 8, narrow ? "archive change, mid-2023" : "archive keeps more posts from mid-2023", "ann-text", { "text-anchor": "end" });
+      yAxis(f, y, ticks, (v) => (v * 100).toFixed(v * 100 < 1 && ticks[1] * 100 < 0.5 ? 2 : 1).replace(/\.0+$/, "") + "%");
+      const g = el("g", { class: "axis" }, f.svg);
+      yrs.forEach((yr, k) => {
+        if (narrow && k % 2) return;
+        text(g, x(k), f.m.t + f.ih + 20, yr + (yr === "2026" ? "*" : ""), "tick", { "text-anchor": "middle" });
+      });
+      words.forEach((o, j) => {
+        const v = series(o.w), pts = v.map((val, k) => [x(k), y(val)]);
+        const gid = `wg${j}`;
+        const lg = el("linearGradient", { id: gid, x1: 0, x2: 0, y1: 0, y2: 1 }, defs);
+        el("stop", { offset: "0%", "stop-color": o.col, "stop-opacity": 0.28 }, lg);
+        el("stop", { offset: "100%", "stop-color": o.col, "stop-opacity": 0 }, lg);
+        const line = smooth(pts);
+        el("path", { d: `${line}L${pts[n - 1][0]},${f.m.t + f.ih}L${pts[0][0]},${f.m.t + f.ih}Z`, fill: `url(#${gid})`, class: "word-area" }, f.svg);
+        el("path", { d: line, fill: "none", stroke: o.col, "stroke-width": 6, "stroke-opacity": 0.18, "stroke-linecap": "round" }, f.svg);
+        drawIn(el("path", { d: line, fill: "none", stroke: o.col, "stroke-width": 2.2, "stroke-linecap": "round" }, f.svg));
+        pts.forEach((p, k) => {
+          const last = k === n - 1;
+          el("circle", { cx: p[0], cy: p[1], r: 3.6, fill: last ? C.card : o.col, stroke: last ? o.col : C.card, "stroke-width": last ? 1.6 : 1.4, class: "word-dot",
+            style: reduced ? "" : `animation:rise .5s ${0.25 + k * 0.05}s ease-out both` }, f.svg);
+        });
+        const lp = pts[n - 1];
+        text(f.svg, Math.min(lp[0], f.W - 4), lp[1] - 10, o.w, "word-end", { "text-anchor": "end", fill: o.col, style: "font:italic 400 15px var(--font-serif)" });
+      });
+      // hover: one year at a time
+      const hg = el("g", { style: "pointer-events:none" }, f.svg);
+      const hl = el("line", { class: "hover-line", y1: f.m.t, y2: f.m.t + f.ih, opacity: 0 }, hg);
+      const hit = el("rect", { x: f.m.l, y: f.m.t, width: f.iw, height: f.ih, fill: "transparent" }, f.svg);
+      const move = (clientX) => {
+        const r = f.svg.getBoundingClientRect();
+        const k = Math.max(0, Math.min(n - 1, Math.round(x.inv(((clientX - r.left) / r.width) * f.W))));
+        hl.setAttribute("x1", x(k)); hl.setAttribute("x2", x(k)); hl.setAttribute("opacity", 1);
+        const rows = words.map((o) => {
+          const v = series(o.w)[k];
+          return `<br><span style="color:${o.col}">●</span> ${o.w} <b>${pctW(v)}</b> · 1 in ${oneIn(v)}`;
+        }).join("");
+        showTip(`<span class="tt-k">${yrs[k]}${yrs[k] === "2026" ? " (Jan–Sep)" : ""} · ${W.n_posts[k].toLocaleString("en-US")} posts</span>${rows}`, clientX, r.top + 20);
+      };
+      hit.addEventListener("mousemove", (e) => move(e.clientX));
+      hit.addEventListener("touchstart", (e) => move(e.touches[0].clientX), { passive: true });
+      hit.addEventListener("mouseleave", () => { hl.setAttribute("opacity", 0); hideTip(); });
+      text(f.svg, f.m.l + f.iw, f.H - 2, "* Jan–Sep only", "tick", { "text-anchor": "end" });
+    }
+    function say() {
+      const o = words[words.length - 1];
+      if (!o) { readout.innerHTML = "Pick a word to start."; return; }
+      const v = series(o.w), yrs = W.years;
+      const i25 = yrs.indexOf("2025"), early = (v[0] + v[1] + v[2] + v[3]) / 4, late = v[i25];
+      const r = (late + 1e-4) / (early + 1e-4);
+      const trend = r >= 1.5 ? "rising" : r <= 1 / 1.5 ? "fading" : "roughly steady";
+      readout.innerHTML = `<em>${o.w}</em> shows up in about <b>1 in ${oneIn(late)}</b> dream reports in 2025.` +
+        `<small>${pctW(early)} on average in 2016–2019, ${pctW(late)} in 2025: ${trend}. Number ${rank[index.get(o.w)].toLocaleString("en-US")} of 7,909 words by how many posts use it.</small>`;
+    }
+    function render() { pills(); say(); chart(); }
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (!input.value.trim()) return;
+      if (!W) { queue.push(input.value); load(); input.value = ""; return; }
+      const q = clean(input.value), w = resolve(q);
+      if (!w) { const m = matches(q); if (m.length === 1) return add(m[0]); }
+      add(input.value);
+    });
+    input.addEventListener("focus", load);
+    input.addEventListener("input", () => {
+      if (!W) return;
+      const q = clean(input.value);
+      suggest.innerHTML = "";
+      matches(q).forEach((m) => suggest.appendChild(chip(m)));
+    });
+    document.querySelectorAll('a[href="#search"]').forEach((a) => a.addEventListener("click", load));
+    new IntersectionObserver(([e], io) => { if (e.isIntersecting) { io.disconnect(); load(); } }, { rootMargin: "900px 0px" }).observe($("#search"));
+    renderers.push(() => { if (W) chart(); });
+  }
+
   // ------------------------------------------------------------------ boot
   const run = (fn) => { try { fn(); } catch (e) { console.error(fn.name, e); } };
-  [chrome, heroSky, story, archive, nightmare, sampleSize, constellation, kDial, kVote, pandemicLine, game, powerGrid, ventBars, markers, calibration, rolling, authors, excessWords].forEach(run);
+  [chrome, heroSky, story, archive, nightmare, sampleSize, constellation, kDial, kVote, pandemicLine, game, powerGrid, ventBars, markers, calibration, rolling, authors, excessWords, wordSearch].forEach(run);
 })();
