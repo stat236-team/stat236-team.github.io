@@ -580,6 +580,13 @@
     const T = D.types;
     let active = "Nightmares & sleep paralysis";
     const detail = $("#type-detail");
+    // Romance: its larger subtheme is built on question words, not dream images
+    function romanceNote(g) {
+      if (g.name !== "Romance") return "";
+      const s = g.subtopics.find((t) => t.words.includes("mean") && t.words.includes("does"));
+      if (!s) return "";
+      return `<p class="type-note">The larger subtheme (${pct(s.weight, 0)}) is built on words like <em>mean</em> and <em>does</em>, not dream images. That suggests many of these posts ask what a dream about someone means for real life. We have not measured this directly.</p>`;
+    }
     function showDetail(name) {
       active = name;
       document.querySelectorAll(".type-node").forEach((n) => n.classList.toggle("active", n.dataset.name === name));
@@ -599,7 +606,7 @@
         <div class="share">${pct(g.share, 1)} <small>${fmtInt(g.posts)} posts</small></div>
         <p class="meta">Median ${g.median_words} words per post</p>
         <div class="words">${g.words.map((w) => `<span>${w}</span>`).join("")}</div>
-        <p class="kicker">Subthemes inside</p>${subs}`;
+        <p class="kicker">Subthemes inside</p>${subs}${romanceNote(g)}`;
       requestAnimationFrame(() => detail.querySelectorAll(".bar i").forEach((i) => { i.style.width = i.dataset.w + "%"; }));
     }
     function render() {
@@ -1240,7 +1247,7 @@
     const picked = $("#word-picked"), chartBox = $("#word-chart"), readout = $("#word-readout");
     const SLOT = [C.t[0], C.t[1], C.t[2]];
     const START = ["teeth", "genuinely"];
-    const TRY = { "#try-classic": ["teeth", "falling", "snake", "ghost", "flying", "wedding", "spider"],
+    const TRY = { "#try-classic": ["teeth", "falling", "snake", "ghost", "flying", "crush", "exs", "wedding"],
       "#try-rising": ["tiktok", "liminal", "overthinking", "trauma", "genuinely", "uncanny", "therapy"],
       "#try-fading": ["facebook", "awesome", "television", "awoke", "edit", "school"] };
     let W = null, index = null, rank = null, words = [], loading = false;
