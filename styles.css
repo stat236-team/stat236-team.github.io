@@ -17,7 +17,7 @@ p{max-width:68ch}
 h1,h2,h3{margin:0;font-weight:400}
 .skip{position:absolute;left:-9999px;top:8px;z-index:100;background:var(--acid);color:var(--night);padding:9px 13px}
 .skip:focus{left:8px}
-.chapter,.eyebrow,.kicker{margin:0;font:500 .68rem/1.4 var(--font-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--acid)}
+.chapter,.eyebrow,.kicker{margin:0;font:600 .8rem/1.4 var(--font-sans);letter-spacing:.01em;color:var(--acid)}
 .kicker{color:var(--faint);margin-bottom:8px}
 
 /* tooltip */
@@ -253,7 +253,7 @@ footer{min-height:90px;gap:16px;padding:0 max(24px,calc((100vw - 1240px)/2));dis
 /* ---------- act dividers + rail ---------- */
 .act-divider{min-height:78vh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:12vh 20px 6vh;position:relative;background:radial-gradient(ellipse at 50% 60%,rgba(152,135,239,.13) 0,transparent 60%)}
 .act-divider::before{content:"";position:absolute;top:0;left:50%;width:1px;height:10vh;background:linear-gradient(transparent,var(--acid))}
-.act-num{font:500 .8rem var(--font-mono);letter-spacing:.2em;text-transform:uppercase;color:var(--acid)}
+.act-num{font:italic 400 1.5rem var(--font-serif);color:var(--acid)}
 .act-num i{font-style:normal;color:var(--faint)}
 .act-divider h2{margin:18px 0 14px;font-family:var(--font-serif);font-size:clamp(4rem,11vw,10rem);line-height:.88;letter-spacing:-.05em;opacity:0;transform:translateY(30px);transition:opacity 1s,transform 1s}
 .act-divider p{margin:0;color:var(--dim);font:400 clamp(1.2rem,2.2vw,1.7rem)/1.3 var(--font-serif);opacity:0;transition:opacity 1s .3s}
@@ -323,7 +323,7 @@ footer{min-height:90px;gap:16px;padding:0 max(24px,calc((100vw - 1240px)/2));dis
 .game-tabs{display:flex;flex-wrap:wrap;gap:10px}
 
 /* ---------- hero: short answer + second call to action ---------- */
-.short-answer{max-width:600px;margin:-14px 0 34px;padding:14px 18px;border-left:2px solid var(--violet);background:rgba(152,135,239,.08);border-radius:0 10px 10px 0;color:var(--text);font-size:.98rem;line-height:1.55}
+.short-answer{max-width:600px;margin:-18px 0 36px;color:var(--text);font-size:1.08rem;line-height:1.55}
 .short-answer b{color:var(--violet);font-weight:600}
 .short-answer em{color:var(--violet)}
 .hero-ctas{display:flex;flex-wrap:wrap;gap:16px 34px;align-items:center}
@@ -349,7 +349,7 @@ footer{min-height:90px;gap:16px;padding:0 max(24px,calc((100vw - 1240px)/2));dis
 .word-suggest button:hover{border-color:var(--acid);color:var(--acid)}
 .word-picked{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 4px;min-height:38px}
 .word-pill{display:inline-flex;align-items:center;gap:10px;padding:6px 8px 6px 14px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.04);font:italic 400 1.1rem var(--font-serif);animation:rise .4s ease-out}
-.word-pill i{width:10px;height:10px;border-radius:50%;box-shadow:0 0 10px currentColor}
+.word-pill i{width:10px;height:10px;border-radius:50%}
 .word-pill button{border:0;background:rgba(255,255,255,.08);color:var(--dim);width:22px;height:22px;border-radius:50%;cursor:pointer;font-size:.9rem;line-height:1}
 .word-pill button:hover{color:var(--text);background:rgba(255,255,255,.16)}
 #word-chart{min-height:340px}

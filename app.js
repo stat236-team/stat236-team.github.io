@@ -256,10 +256,8 @@
         ctx.globalAlpha = 0.62 * a * a;
         ctx.fillStyle = o.c;
         ctx.font = `italic 300 ${o.size}px Newsreader, Georgia, serif`;
-        ctx.shadowColor = o.c; ctx.shadowBlur = 14 * a;
         ctx.fillText(o.w, o.x, o.y - k * 26);
       }
-      ctx.shadowBlur = 0;
     }
 
     size();
@@ -1369,7 +1367,6 @@
         el("stop", { offset: "100%", "stop-color": o.col, "stop-opacity": 0 }, lg);
         const line = smooth(pts);
         el("path", { d: `${line}L${pts[n - 1][0]},${f.m.t + f.ih}L${pts[0][0]},${f.m.t + f.ih}Z`, fill: `url(#${gid})`, class: "word-area" }, f.svg);
-        el("path", { d: line, fill: "none", stroke: o.col, "stroke-width": 6, "stroke-opacity": 0.18, "stroke-linecap": "round" }, f.svg);
         drawIn(el("path", { d: line, fill: "none", stroke: o.col, "stroke-width": 2.2, "stroke-linecap": "round" }, f.svg));
         pts.forEach((p, k) => {
           const last = k === n - 1;
