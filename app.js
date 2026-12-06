@@ -955,7 +955,7 @@
       rows.forEach((r, i) => { el("circle", { cx: f.m.l + i * 90 + 5, cy: f.H - 9, r: 5, fill: r.col }, f.svg); text(f.svg, f.m.l + i * 90 + 15, f.H - 5, r.sub, "dim-text"); });
       requestAnimationFrame(() => requestAnimationFrame(() => movers.forEach(([g, dx, d]) => { g.style.transitionDelay = d + "s"; g.style.transform = `translateX(${dx}px)`; })));
     }
-    $("#vent-text").innerHTML = `Dots past the 1× line beat every ordinary year. Both subreddits name the pandemic (top word), but <b>only r/Vent, where people write about waking life, shifted broadly</b>. Same size in both: ${fmtInt(D.covid.vent_window)} posts per window, ${D.covid.vent_n_placebos} ordinary year-pairs.`;
+    $("#vent-text").innerHTML = `Dots past the 1× line beat every ordinary year. Both subreddits name the pandemic (top word), but <b>only r/Vent shifted broadly</b>. Same size in both: ${fmtInt(D.covid.vent_window)} posts per window, ${D.covid.vent_n_placebos} ordinary year-pairs.`;
     onResize(render, "#vent-chart");
   }
 

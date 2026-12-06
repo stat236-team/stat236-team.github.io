@@ -364,3 +364,10 @@ footer{min-height:90px;gap:16px;padding:0 max(24px,calc((100vw - 1240px)/2));dis
 .word-fine{margin:18px 0 0;color:var(--faint);font-size:.76rem;line-height:1.5}
 .word-dot{transition:r .2s}
 @media (max-width:650px){.search-card{padding:18px}.search-box input{font-size:1.1rem}.word-tries .group-label{width:100%}.hero-ctas{gap:14px 22px}}
+
+/* subreddit descriptions on the r/Vent card */
+.sub-desc{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:2px 0 10px}
+.sub-desc p{margin:0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;color:var(--dim);font-size:.82rem;line-height:1.45}
+.sub-desc b{display:block;color:var(--text);font:400 1.05rem var(--font-serif);margin-bottom:2px}
+.sub-event{margin:0 0 6px;color:var(--dim);font-size:.82rem}
+@media (max-width:650px){.sub-desc{grid-template-columns:1fr}}
