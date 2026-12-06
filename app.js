@@ -815,8 +815,8 @@
       revealed = true;
       const ci = bars.findIndex((b) => b.isCovid);
       const right = guessed === ci;
-      $("#game-title").textContent = right ? "You found it: COVID floats highest." : "That one is an ordinary year. COVID is the highest lantern.";
-      $("#game-how").textContent = "Now use the four buttons to change the test.";
+      $("#game-title").textContent = right ? "Found it: COVID floats highest." : "Nope. COVID is the highest one.";
+      $("#game-how").textContent = "Now flip the two switches.";
       tabs.hidden = false;
       $("#game-foot").hidden = false;
       setText();
@@ -826,21 +826,20 @@
       const st = stats();
       const sh = CV.shrunk;
       const msg = {
-        "hc-natural": `At full size COVID’s HC<sup>+</sup> is <b>${CV.onset.HC_plus}</b>, above every ordinary year (largest ${st.hcMax.toFixed(2)}). But the COVID windows hold ${fmtInt(CV.natural_size.sizes[0])} and ${fmtInt(CV.natural_size.sizes[1])} posts, more than twice a typical placebo. Try <b>Equal size</b>.`,
-        "hc-small": `Shrunk to the median placebo size (20 draws), COVID’s HC<sup>+</sup> ranges ${sh.HC_range[0]}–${sh.HC_range[1]} and beats every ordinary year in only <b>${pct(sh.share_HC_beats, 0)}</b> of draws. The broad shift was mostly sample size. Now switch to <b>Top word</b>.`,
-        "maxz-natural": `The single-word test tells a different story: <b>quarantine</b> rises with z = ${covid.maxz.toFixed(1)}, about twice the largest change of any word in any ordinary year (${st.zMax.toFixed(1)}).`,
-        "maxz-small": `Even at placebo size, COVID’s top word (z = ${sh.maxz_range[0]}–${sh.maxz_range[1]}) beats every ordinary year in <b>${pct(sh.share_maxz_beats, 0)}</b> of draws. COVID entered dreams as named words, not as a broad change in how dreams are told.`,
+        "hc-natural": `COVID is highest, but it also has ${((CV.natural_size.sizes[0] + CV.natural_size.sizes[1]) / (CV.placebo.median_sizes[0] + CV.placebo.median_sizes[1])).toFixed(1)}× more posts. Try <b>Equal size</b>.`,
+        "hc-small": `At equal size COVID wins only <b>${pct(sh.share_HC_beats, 0)}</b> of the time. Mostly a sample-size effect.`,
+        "maxz-natural": `One word, <b>quarantine</b>, changed about twice as much as any word in a normal year.`,
+        "maxz-small": `Even at equal size, <b>quarantine</b> wins every time. COVID changed words, not dreams.`,
       };
       $("#game-text").innerHTML = msg[`${mode}-${size}`];
     }
-    seg(tabs, [{ key: "hc-natural", label: "Broad · full size" }, { key: "hc-small", label: "Broad · equal size" }, { key: "maxz-natural", label: "Top word · full size" }, { key: "maxz-small", label: "Top word · equal size" }], "hc-natural", (k) => {
-      [mode, size] = k.split("-"); setText(); render();
-    });
+    seg($("#game-test"), [{ key: "hc", label: "Broad change" }, { key: "maxz", label: "Top word" }], "hc", (k) => { mode = k; setText(); render(); });
+    seg($("#game-size"), [{ key: "natural", label: "Full size" }, { key: "small", label: "Equal size" }], "natural", (k) => { size = k; setText(); render(); });
     const words = CV.lfdr_covid.all_words;
     $("#game-foot").innerHTML = `
-      <div><strong>${words.event_words_among_listed} of ${words.n}</strong><span>words flagged by local fdr are pandemic words (${words.words.filter((w) => w.z > 5.4).map((w) => w.word).slice(0, 4).join(", ")}…). No ordinary year flags more than ${words.placebo_n_median_max[1]}.</span></div>
-      <div><strong>${CV.onset.without_pandemic_words.HC_empirical_null}</strong><span>COVID’s empirical-null HC once ${CV.lfdr_covid.event_words_removed.words_removed} pandemic words are removed: inside the ordinary range (p = ${CV.onset.without_pandemic_words.p.toFixed(2)}).</span></div>
-      <div><strong>${pct(D.covid.context.share_context_only, 0)}</strong><span>of posts naming the pandemic place it only in waking life (“since quarantine…”), against ${pct(D.covid.context.share_inside_dream_only, 0)} only inside the dream.</span></div>`;
+      <div><strong>${words.event_words_among_listed} of ${words.n}</strong><span>words that stood out were pandemic words</span></div>
+      <div><strong>Normal</strong><span>without those words, COVID looks like an ordinary year</span></div>
+      <div><strong>${pct(D.covid.context.share_context_only, 0)}</strong><span>of pandemic mentions are about waking life, ${pct(D.covid.context.share_inside_dream_only, 0)} inside the dream</span></div>`;
     onResize(render, "#game-chart");
   }
 

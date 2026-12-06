@@ -319,3 +319,4 @@ footer{min-height:90px;padding:0 max(24px,calc((100vw - 1240px)/2));display:flex
 .flair-def{margin:0 0 14px;padding:12px 14px;border-radius:10px;background:rgba(255,255,255,.04);color:var(--dim);font-size:.82rem;line-height:1.6}
 .flair-def b{color:var(--text)}
 .flair-tag{display:inline-block;padding:0 8px;border-radius:999px;background:rgba(152,135,239,.22);color:var(--text);font-size:.74rem;font-weight:600;line-height:1.6}
+.game-tabs{display:flex;flex-wrap:wrap;gap:10px}
